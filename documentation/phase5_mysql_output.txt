@@ -1,0 +1,1181 @@
+Welcome to the MySQL monitor.  Commands end with ; or \g.
+Your MySQL connection id is 32
+Server version: 8.0.46 MySQL Community Server - GPL
+
+Copyright (c) 2000, 2026, Oracle and/or its affiliates.
+
+Oracle is a registered trademark of Oracle Corporation and/or its
+affiliates. Other names may be trademarks of their respective
+owners.
+
+Type 'help;' or '\h' for help. Type '\c' to clear the current input statement.
+
+mysql> USE retail_sales_analytics;
+Database changed
+mysql> SOURCE E:/Retail sales & customer Analystic Dashboard/sql/05_sql_analysis.sql;
+Database changed
+--------------
+WITH payment_by_order AS (
+    SELECT
+        order_id,
+        SUM(payment_value) AS order_payment_value
+    FROM payments
+    GROUP BY order_id
+)
+SELECT
+    COUNT(DISTINCT o.order_id) AS total_orders,
+    COUNT(DISTINCT o.customer_id) AS total_customer_records,
+    COUNT(DISTINCT c.customer_unique_id) AS unique_customers,
+    ROUND(SUM(COALESCE(pbo.order_payment_value, 0)), 2) AS total_payment_value,
+    ROUND(AVG(COALESCE(pbo.order_payment_value, 0)), 2) AS average_order_value
+FROM orders o
+JOIN customers c
+    ON c.customer_id = o.customer_id
+LEFT JOIN payment_by_order pbo
+    ON pbo.order_id = o.order_id
+--------------
+
++--------------+------------------------+------------------+---------------------+---------------------+
+| total_orders | total_customer_records | unique_customers | total_payment_value | average_order_value |
++--------------+------------------------+------------------+---------------------+---------------------+
+|        99441 |                  99441 |            96096 |         16008872.12 |              160.99 |
++--------------+------------------------+------------------+---------------------+---------------------+
+1 row in set (3.12 sec)
+
+--------------
+WITH payment_by_order AS (
+    SELECT
+        order_id,
+        SUM(payment_value) AS order_payment_value
+    FROM payments
+    GROUP BY order_id
+)
+SELECT
+    DATE_FORMAT(o.order_purchase_timestamp, '%Y-%m-01') AS order_month,
+    YEAR(o.order_purchase_timestamp) AS order_year,
+    MONTH(o.order_purchase_timestamp) AS order_month_number,
+    COUNT(DISTINCT o.order_id) AS total_orders,
+    ROUND(SUM(COALESCE(pbo.order_payment_value, 0)), 2) AS total_payment_value,
+    ROUND(AVG(COALESCE(pbo.order_payment_value, 0)), 2) AS average_order_value
+FROM orders o
+LEFT JOIN payment_by_order pbo
+    ON pbo.order_id = o.order_id
+GROUP BY
+    DATE_FORMAT(o.order_purchase_timestamp, '%Y-%m-01'),
+    YEAR(o.order_purchase_timestamp),
+    MONTH(o.order_purchase_timestamp)
+ORDER BY order_month
+--------------
+
++-------------+------------+--------------------+--------------+---------------------+---------------------+
+| order_month | order_year | order_month_number | total_orders | total_payment_value | average_order_value |
++-------------+------------+--------------------+--------------+---------------------+---------------------+
+| 2016-09-01  |       2016 |                  9 |            4 |              252.24 |               63.06 |
+| 2016-10-01  |       2016 |                 10 |          324 |            59090.48 |              182.38 |
+| 2016-12-01  |       2016 |                 12 |            1 |               19.62 |               19.62 |
+| 2017-01-01  |       2017 |                  1 |          800 |           138488.04 |              173.11 |
+| 2017-02-01  |       2017 |                  2 |         1780 |           291908.01 |              163.99 |
+| 2017-03-01  |       2017 |                  3 |         2682 |           449863.60 |              167.73 |
+| 2017-04-01  |       2017 |                  4 |         2404 |           417788.03 |              173.79 |
+| 2017-05-01  |       2017 |                  5 |         3700 |           592918.82 |              160.25 |
+| 2017-06-01  |       2017 |                  6 |         3245 |           511276.38 |              157.56 |
+| 2017-07-01  |       2017 |                  7 |         4026 |           592382.92 |              147.14 |
+| 2017-08-01  |       2017 |                  8 |         4331 |           674396.32 |              155.71 |
+| 2017-09-01  |       2017 |                  9 |         4285 |           727762.45 |              169.84 |
+| 2017-10-01  |       2017 |                 10 |         4631 |           779677.88 |              168.36 |
+| 2017-11-01  |       2017 |                 11 |         7544 |          1194882.80 |              158.39 |
+| 2017-12-01  |       2017 |                 12 |         5673 |           878401.48 |              154.84 |
+| 2018-01-01  |       2018 |                  1 |         7269 |          1115004.18 |              153.39 |
+| 2018-02-01  |       2018 |                  2 |         6728 |           992463.34 |              147.51 |
+| 2018-03-01  |       2018 |                  3 |         7211 |          1159652.12 |              160.82 |
+| 2018-04-01  |       2018 |                  4 |         6939 |          1160785.48 |              167.28 |
+| 2018-05-01  |       2018 |                  5 |         6873 |          1153982.15 |              167.90 |
+| 2018-06-01  |       2018 |                  6 |         6167 |          1023880.50 |              166.03 |
+| 2018-07-01  |       2018 |                  7 |         6292 |          1066540.75 |              169.51 |
+| 2018-08-01  |       2018 |                  8 |         6512 |          1022425.32 |              157.01 |
+| 2018-09-01  |       2018 |                  9 |           16 |             4439.54 |              277.47 |
+| 2018-10-01  |       2018 |                 10 |            4 |              589.67 |              147.42 |
++-------------+------------+--------------------+--------------+---------------------+---------------------+
+25 rows in set (1.71 sec)
+
+--------------
+WITH monthly_orders AS (
+    SELECT
+        DATE_FORMAT(order_purchase_timestamp, '%Y-%m-01') AS order_month,
+        COUNT(DISTINCT order_id) AS total_orders
+    FROM orders
+    GROUP BY DATE_FORMAT(order_purchase_timestamp, '%Y-%m-01')
+)
+SELECT
+    order_month,
+    total_orders,
+    RANK() OVER (ORDER BY total_orders DESC) AS demand_rank
+FROM monthly_orders
+ORDER BY demand_rank, order_month
+--------------
+
++-------------+--------------+-------------+
+| order_month | total_orders | demand_rank |
++-------------+--------------+-------------+
+| 2017-11-01  |         7544 |           1 |
+| 2018-01-01  |         7269 |           2 |
+| 2018-03-01  |         7211 |           3 |
+| 2018-04-01  |         6939 |           4 |
+| 2018-05-01  |         6873 |           5 |
+| 2018-02-01  |         6728 |           6 |
+| 2018-08-01  |         6512 |           7 |
+| 2018-07-01  |         6292 |           8 |
+| 2018-06-01  |         6167 |           9 |
+| 2017-12-01  |         5673 |          10 |
+| 2017-10-01  |         4631 |          11 |
+| 2017-08-01  |         4331 |          12 |
+| 2017-09-01  |         4285 |          13 |
+| 2017-07-01  |         4026 |          14 |
+| 2017-05-01  |         3700 |          15 |
+| 2017-06-01  |         3245 |          16 |
+| 2017-03-01  |         2682 |          17 |
+| 2017-04-01  |         2404 |          18 |
+| 2017-02-01  |         1780 |          19 |
+| 2017-01-01  |          800 |          20 |
+| 2016-10-01  |          324 |          21 |
+| 2018-09-01  |           16 |          22 |
+| 2016-09-01  |            4 |          23 |
+| 2018-10-01  |            4 |          23 |
+| 2016-12-01  |            1 |          25 |
++-------------+--------------+-------------+
+25 rows in set (0.16 sec)
+
+--------------
+SELECT
+    COALESCE(p.product_category_name_english, 'untranslated_or_missing') AS product_category,
+    COUNT(DISTINCT oi.order_id) AS orders_with_category,
+    COUNT(*) AS item_lines,
+    ROUND(SUM(oi.price), 2) AS item_revenue,
+    ROUND(SUM(oi.freight_value), 2) AS freight_value,
+    ROUND(AVG(oi.price), 2) AS average_item_price
+FROM order_items oi
+JOIN products p
+    ON p.product_id = oi.product_id
+GROUP BY COALESCE(p.product_category_name_english, 'untranslated_or_missing')
+ORDER BY item_revenue DESC
+--------------
+
++-----------------------------------------+----------------------+------------+--------------+---------------+--------------------+
+| product_category                        | orders_with_category | item_lines | item_revenue | freight_value | average_item_price |
++-----------------------------------------+----------------------+------------+--------------+---------------+--------------------+
+| health_beauty                           |                 8836 |       9670 |   1258681.34 |     182566.73 |             130.16 |
+| watches_gifts                           |                 5624 |       5991 |   1205005.68 |     100535.93 |             201.14 |
+| bed_bath_table                          |                 9417 |      11115 |   1036988.68 |     204693.04 |              93.30 |
+| sports_leisure                          |                 7720 |       8641 |    988048.97 |     168607.51 |             114.34 |
+| computers_accessories                   |                 6689 |       7827 |    911954.32 |     147318.08 |             116.51 |
+| furniture_decor                         |                 6449 |       8334 |    729762.49 |     172749.30 |              87.56 |
+| cool_stuff                              |                 3632 |       3796 |    635290.85 |      84039.10 |             167.36 |
+| housewares                              |                 5884 |       6964 |    632248.66 |     146149.11 |              90.79 |
+| auto                                    |                 3897 |       4235 |    592720.11 |      92664.21 |             139.96 |
+| garden_tools                            |                 3518 |       4347 |    485256.46 |      98962.75 |             111.63 |
+| toys                                    |                 3886 |       4117 |    483946.60 |      77425.95 |             117.55 |
+| baby                                    |                 2885 |       3065 |    411764.89 |      68353.11 |             134.34 |
+| perfumery                               |                 3162 |       3419 |    399124.87 |      54213.84 |             116.74 |
+| telephony                               |                 4199 |       4545 |    323667.53 |      71215.79 |              71.21 |
+| office_furniture                        |                 1273 |       1691 |    273960.70 |      68571.95 |             162.01 |
+| stationery                              |                 2311 |       2517 |    230943.23 |      46798.48 |              91.75 |
+| computers                               |                  181 |        203 |    222963.13 |       9836.30 |            1098.34 |
+| pet_shop                                |                 1710 |       1947 |    214315.41 |      39561.24 |             110.07 |
+| musical_instruments                     |                  628 |        680 |    191498.88 |      18638.49 |             281.62 |
+| small_appliances                        |                  630 |        679 |    190648.58 |      16020.25 |             280.78 |
+| untranslated_or_missing                 |                 1473 |       1627 |    185049.76 |      28613.14 |             113.74 |
+| electronics                             |                 2550 |       2767 |    160246.74 |      46578.32 |              57.91 |
+| consoles_games                          |                 1062 |       1137 |    157465.22 |      19828.02 |             138.49 |
+| fashion_bags_accessories                |                 1864 |       2031 |    152823.54 |      31450.00 |              75.25 |
+| construction_tools_construction         |                  748 |        929 |    144677.59 |      20650.41 |             155.73 |
+| luggage_accessories                     |                 1034 |       1092 |    140429.98 |      30445.23 |             128.60 |
+| home_appliances_2                       |                  234 |        238 |    113317.74 |      10600.18 |             476.12 |
+| home_construction                       |                  490 |        604 |     83088.12 |      13832.24 |             137.56 |
+| home_appliances                         |                  764 |        771 |     80171.53 |      14818.90 |             103.98 |
+| agro_industry_and_commerce              |                  182 |        212 |     72530.47 |       5843.60 |             342.12 |
+| furniture_living_room                   |                  422 |        503 |     68916.56 |      17968.17 |             137.01 |
+| fixed_telephony                         |                  217 |        264 |     59583.00 |       4637.81 |             225.69 |
+| home_confort                            |                  397 |        434 |     58572.04 |       8501.23 |             134.96 |
+| air_conditioning                        |                  253 |        297 |     55024.96 |       6749.23 |             185.27 |
+| audio                                   |                  350 |        364 |     50688.50 |       5710.44 |             139.25 |
+| small_appliances_home_oven_and_coffee   |                   75 |         76 |     47445.71 |       2747.86 |             624.29 |
+| books_general_interest                  |                  512 |        553 |     46856.88 |       9195.52 |              84.73 |
+| kitchen_dining_laundry_garden_furniture |                  248 |        281 |     46328.37 |      11999.43 |             164.87 |
+| construction_tools_lights               |                  244 |        304 |     41080.00 |       7583.80 |             135.13 |
+| construction_tools_safety               |                  167 |        194 |     40544.52 |       3919.10 |             208.99 |
+| industry_commerce_and_business          |                  235 |        268 |     39669.61 |       7884.68 |             148.02 |
+| food                                    |                  450 |        510 |     29393.41 |       7271.03 |              57.63 |
+| market_place                            |                  280 |        311 |     28378.47 |       5456.06 |              91.25 |
+| costruction_tools_garden                |                  194 |        238 |     25715.89 |       5311.40 |             108.05 |
+| art                                     |                  202 |        209 |     24202.64 |       4045.17 |             115.80 |
+| fashion_shoes                           |                  240 |        262 |     23562.77 |       4918.87 |              89.93 |
+| drinks                                  |                  297 |        379 |     22428.70 |       5741.25 |              59.18 |
+| signaling_and_security                  |                  140 |        199 |     21509.23 |       6507.82 |             108.09 |
+| furniture_bedroom                       |                   95 |        109 |     20028.78 |       4632.23 |             183.75 |
+| books_technical                         |                  260 |        267 |     19096.06 |       4283.06 |              71.52 |
+| costruction_tools_tools                 |                   97 |        103 |     15903.95 |       2030.22 |             154.41 |
+| food_drink                              |                  227 |        278 |     15179.48 |       4507.99 |              54.60 |
+| fashion_male_clothing                   |                  112 |        132 |     10797.82 |       2152.41 |              81.80 |
+| fashion_underwear_beach                 |                  121 |        131 |      9541.55 |       1916.19 |              72.84 |
+| christmas_supplies                      |                  128 |        153 |      8800.82 |       3229.30 |              57.52 |
+| tablets_printing_image                  |                   79 |         83 |      7528.41 |       1226.20 |              90.70 |
+| cine_photo                              |                   65 |         72 |      6933.46 |       1256.20 |              96.30 |
+| music                                   |                   38 |         38 |      6034.35 |        690.51 |             158.80 |
+| dvds_blu_ray                            |                   59 |         64 |      5999.39 |       1288.74 |              93.74 |
+| books_imported                          |                   53 |         60 |      4639.85 |        769.85 |              77.33 |
+| party_supplies                          |                   39 |         43 |      4485.18 |        827.97 |             104.31 |
+| furniture_mattress_and_upholstery       |                   38 |         38 |      4368.08 |       1630.46 |             114.95 |
+| fashio_female_clothing                  |                   39 |         48 |      2803.64 |        621.75 |              58.41 |
+| fashion_sport                           |                   27 |         30 |      2119.51 |        578.13 |              70.65 |
+| la_cuisine                              |                   13 |         14 |      2054.99 |        333.55 |             146.79 |
+| arts_and_craftmanship                   |                   23 |         24 |      1814.01 |        370.13 |              75.58 |
+| diapers_and_hygiene                     |                   27 |         39 |      1567.59 |        573.68 |              40.19 |
+| flowers                                 |                   29 |         33 |      1110.04 |        488.87 |              33.64 |
+| home_comfort_2                          |                   24 |         30 |       760.27 |        410.31 |              25.34 |
+| cds_dvds_musicals                       |                   12 |         14 |       730.00 |        224.99 |              52.14 |
+| fashion_childrens_clothes               |                    8 |          8 |       569.85 |         95.51 |              71.23 |
+| security_and_services                   |                    2 |          2 |       283.29 |         41.22 |             141.65 |
++-----------------------------------------+----------------------+------------+--------------+---------------+--------------------+
+72 rows in set (1.20 sec)
+
+--------------
+SELECT
+    oi.product_id,
+    COALESCE(p.product_category_name_english, 'untranslated_or_missing') AS product_category,
+    COUNT(DISTINCT oi.order_id) AS order_count,
+    COUNT(*) AS item_lines,
+    ROUND(SUM(oi.price), 2) AS item_revenue,
+    ROUND(AVG(oi.price), 2) AS average_item_price,
+    RANK() OVER (ORDER BY SUM(oi.price) DESC) AS product_revenue_rank
+FROM order_items oi
+JOIN products p
+    ON p.product_id = oi.product_id
+GROUP BY
+    oi.product_id,
+    COALESCE(p.product_category_name_english, 'untranslated_or_missing')
+ORDER BY product_revenue_rank
+LIMIT 25
+--------------
+
++----------------------------------+-------------------------+-------------+------------+--------------+--------------------+----------------------+
+| product_id                       | product_category        | order_count | item_lines | item_revenue | average_item_price | product_revenue_rank |
++----------------------------------+-------------------------+-------------+------------+--------------+--------------------+----------------------+
+| bb50f2e236e5eea0100680137654686c | health_beauty           |         187 |        195 |     63885.00 |             327.62 |                    1 |
+| 6cdd53843498f92890544667809f1595 | health_beauty           |         151 |        156 |     54730.20 |             350.83 |                    2 |
+| d6160fb7873f184099d9bc95e30376af | computers               |          35 |         35 |     48899.34 |            1397.12 |                    3 |
+| d1c427060a0f73f6b889a5c7c61f2ac4 | computers_accessories   |         323 |        343 |     47214.51 |             137.65 |                    4 |
+| 99a4788cb24856965c36a24e339b6058 | bed_bath_table          |         467 |        488 |     43025.56 |              88.17 |                    5 |
+| 3dd2a17168ec895c781a9191c1e95ad7 | computers_accessories   |         255 |        274 |     41082.60 |             149.94 |                    6 |
+| 25c38557cf793876c5abdd5931f922db | baby                    |          38 |         38 |     38907.32 |            1023.88 |                    7 |
+| 5f504b3a1c75b73d6151be81eb05bdc9 | cool_stuff              |          63 |         63 |     37733.90 |             598.95 |                    8 |
+| 53b36df67ebb7c41585e8d54d6772e08 | watches_gifts           |         306 |        323 |     37683.42 |             116.67 |                    9 |
+| aca2eb7d00ea1a7b8ebd4e68314663af | furniture_decor         |         431 |        527 |     37608.90 |              71.36 |                   10 |
+| e0d64dcfaa3b6db5c54ca298ae101d05 | watches_gifts           |         194 |        194 |     31786.82 |             163.85 |                   11 |
+| d285360f29ac7fd97640bf0baef03de0 | watches_gifts           |         122 |        123 |     31623.81 |             257.10 |                   12 |
+| 7a10781637204d8d10485c71a6108a2e | watches_gifts           |         142 |        143 |     30467.50 |             213.06 |                   13 |
+| f1c7f353075ce59d8a6f3cf58f419c9c | bed_bath_table          |         150 |        154 |     29997.36 |             194.79 |                   14 |
+| f819f0c84a64f02d3a5606ca95edd272 | watches_gifts           |          45 |         45 |     29024.48 |             644.99 |                   15 |
+| 588531f8ec37e7d5ff5b7b22ea0488f8 | computers               |          19 |         20 |     28291.99 |            1414.60 |                   16 |
+| 422879e10f46682990de24d770e7f83d | garden_tools            |         352 |        484 |     26577.22 |              54.91 |                   17 |
+| 16c4e87b98a9370a9cbc3a4658a3f45b | musical_instruments     |          13 |         13 |     25034.00 |            1925.69 |                   18 |
+| 5a848e4ab52fd5445cdc07aab1c40e48 | untranslated_or_missing |         194 |        197 |     24229.03 |             122.99 |                   19 |
+| a62e25e09e05e6faf31d90c6ec1aa3d1 | watches_gifts           |         172 |        226 |     24051.00 |             106.42 |                   20 |
+| 2b4609f8948be18874494203496bc318 | health_beauty           |         259 |        260 |     22717.22 |              87.37 |                   21 |
+| fd0065af7f09af4b82a0ca8f3eed1852 | auto                    |          11 |         11 |     21999.89 |            1999.99 |                   22 |
+| a5215a7a9f46c4185b12f38e9ddf2abc | computers               |          16 |         17 |     21739.90 |            1278.82 |                   23 |
+| bc4cd4da98dd128c39bf0b8c2674032f | computers               |          17 |         17 |     21499.59 |            1264.68 |                   24 |
+| 389d119b48cf3043d311335e499d9c6b | garden_tools            |         311 |        392 |     21440.59 |              54.70 |                   25 |
++----------------------------------+-------------------------+-------------+------------+--------------+--------------------+----------------------+
+25 rows in set (1.93 sec)
+
+--------------
+SELECT
+    oi.seller_id,
+    s.seller_state,
+    s.seller_city,
+    COUNT(DISTINCT oi.order_id) AS seller_orders,
+    COUNT(*) AS item_lines,
+    ROUND(SUM(oi.price), 2) AS item_revenue,
+    ROUND(SUM(oi.freight_value), 2) AS freight_value,
+    ROUND(AVG(oi.price), 2) AS average_item_price,
+    RANK() OVER (ORDER BY SUM(oi.price) DESC) AS seller_revenue_rank
+FROM order_items oi
+JOIN sellers s
+    ON s.seller_id = oi.seller_id
+GROUP BY
+    oi.seller_id,
+    s.seller_state,
+    s.seller_city
+ORDER BY seller_revenue_rank
+LIMIT 25
+--------------
+
++----------------------------------+--------------+-----------------------+---------------+------------+--------------+---------------+--------------------+---------------------+
+| seller_id                        | seller_state | seller_city           | seller_orders | item_lines | item_revenue | freight_value | average_item_price | seller_revenue_rank |
++----------------------------------+--------------+-----------------------+---------------+------------+--------------+---------------+--------------------+---------------------+
+| 4869f7a5dfa277a7dca6462dcf3b52b2 | SP           | guariba               |          1132 |       1156 |    229472.63 |      20168.07 |             198.51 |                   1 |
+| 53243585a1d6dc2643021fd1853d8905 | BA           | lauro de freitas      |           358 |        410 |    222776.05 |      13080.63 |             543.36 |                   2 |
+| 4a3ca9315b744ce9f8e9374361493884 | SP           | ibitinga              |          1806 |       1987 |    200472.92 |      35067.04 |             100.89 |                   3 |
+| fa1c13f2614d7b5c4749cbc52fecda94 | SP           | sumare                |           585 |        586 |    194042.03 |      10042.70 |             331.13 |                   4 |
+| 7c67e1448b00f6e969d365cea6b010ab | SP           | itaquaquecetuba       |           982 |       1364 |    187923.89 |      51612.55 |             137.77 |                   5 |
+| 7e93a43ef30c4f03f38b393420bc753a | SP           | barueri               |           336 |        340 |    176431.87 |       6322.18 |             518.92 |                   6 |
+| da8622b14eb17ae2831f4ac5b9dab84a | SP           | piracicaba            |          1314 |       1551 |    160236.57 |      24955.75 |             103.31 |                   7 |
+| 7a67c85e85bb2ce8582c35f2203ad736 | SP           | sao paulo             |          1160 |       1171 |    141745.53 |      20902.85 |             121.05 |                   8 |
+| 1025f0e2d44d7041d6cf58b6550e0bfa | SP           | sao paulo             |           915 |       1428 |    138968.55 |      33892.14 |              97.32 |                   9 |
+| 955fee9216a65b617aa5c0531780ce60 | SP           | sao paulo             |          1287 |       1499 |    135171.70 |      25430.98 |              90.17 |                  10 |
+| 46dc3b2cc0980fb8ec44634e21d2718e | RJ           | rio de janeiro        |           521 |        542 |    128111.19 |      11798.50 |             236.37 |                  11 |
+| 6560211a19b47992c3666cc44a7e94c0 | SP           | sao paulo             |          1854 |       2033 |    123304.83 |      27960.94 |              60.65 |                  12 |
+| 620c87c171fb2a6dd6e8bb4dec959fc6 | RJ           | petropolis            |           740 |        798 |    114774.50 |      14135.21 |             143.83 |                  13 |
+| 7d13fca15225358621be4086e1eb0964 | SP           | ribeirao preto        |           565 |        578 |    113628.97 |       8632.05 |             196.59 |                  14 |
+| 5dceca129747e92ff8ef7a997dc4f8ca | SP           | santa barbara dïoeste |           325 |        346 |    112155.53 |      13661.39 |             324.15 |                  15 |
+| 1f50f920176fa81dab994f9023523100 | SP           | sao jose do rio preto |          1404 |       1931 |    106939.21 |      35165.77 |              55.38 |                  16 |
+| cc419e0650a3c5ba77189a1882b7556a | SP           | santo andre           |          1706 |       1775 |    104288.42 |      25668.99 |              58.75 |                  17 |
+| a1043bafd471dff536d0c462352beb48 | MG           | ilicinea              |           718 |        770 |    101901.16 |      31844.09 |             132.34 |                  18 |
+| 3d871de0142ce09b7081e2b9d1733cb1 | SP           | campo limpo paulista  |          1080 |       1147 |     94914.20 |      22433.51 |              82.75 |                  19 |
+| edb1ef5e36e0c8cd84eb3c9b003e486d | RJ           | teresopolis           |           166 |        175 |     79284.55 |       3905.10 |             453.05 |                  20 |
+| ccc4bbb5f32a6ab2b7066a4130f114e3 | PR           | curitiba              |           187 |        192 |     74004.62 |       5256.98 |             385.44 |                  21 |
+| f7ba60f8c3f99e7ee4042fdef03b70c4 | SP           | sao bernardo do campo |           219 |        230 |     68395.00 |       4341.01 |             297.37 |                  22 |
+| fe2032dab1a61af8794248c8196565c9 | SP           | campinas              |           294 |        306 |     65959.61 |       4721.34 |             215.55 |                  23 |
+| 8581055ce74af1daba164fdbd55a40de | SP           | guarulhos             |           387 |        435 |     64925.30 |       9659.00 |             149.25 |                  24 |
+| cca3071e3e9bb7d12640c9fbe2301306 | SP           | ibitinga              |           712 |        830 |     64009.89 |      14371.40 |              77.12 |                  25 |
++----------------------------------+--------------+-----------------------+---------------+------------+--------------+---------------+--------------------+---------------------+
+25 rows in set (0.92 sec)
+
+--------------
+WITH orders_by_customer AS (
+    SELECT
+        c.customer_unique_id,
+        COUNT(DISTINCT o.order_id) AS order_count
+    FROM customers c
+    JOIN orders o
+        ON o.customer_id = c.customer_id
+    GROUP BY c.customer_unique_id
+)
+SELECT
+    COUNT(*) AS unique_customers,
+    SUM(CASE WHEN order_count = 1 THEN 1 ELSE 0 END) AS one_time_customers,
+    SUM(CASE WHEN order_count > 1 THEN 1 ELSE 0 END) AS repeat_customers,
+    ROUND(
+        100 * SUM(CASE WHEN order_count > 1 THEN 1 ELSE 0 END) / COUNT(*),
+        2
+    ) AS repeat_customer_percentage,
+    ROUND(AVG(order_count), 2) AS average_orders_per_customer
+FROM orders_by_customer
+--------------
+
++------------------+--------------------+------------------+----------------------------+-----------------------------+
+| unique_customers | one_time_customers | repeat_customers | repeat_customer_percentage | average_orders_per_customer |
++------------------+--------------------+------------------+----------------------------+-----------------------------+
+|            96096 |              93099 |             2997 |                       3.12 |                        1.03 |
++------------------+--------------------+------------------+----------------------------+-----------------------------+
+1 row in set (0.86 sec)
+
+--------------
+WITH orders_by_customer AS (
+    SELECT
+        c.customer_unique_id,
+        COUNT(DISTINCT o.order_id) AS order_count
+    FROM customers c
+    JOIN orders o
+        ON o.customer_id = c.customer_id
+    GROUP BY c.customer_unique_id
+)
+SELECT
+    order_count,
+    COUNT(*) AS customer_count
+FROM orders_by_customer
+GROUP BY order_count
+ORDER BY order_count
+--------------
+
++-------------+----------------+
+| order_count | customer_count |
++-------------+----------------+
+|           1 |          93099 |
+|           2 |           2745 |
+|           3 |            203 |
+|           4 |             30 |
+|           5 |              8 |
+|           6 |              6 |
+|           7 |              3 |
+|           9 |              1 |
+|          17 |              1 |
++-------------+----------------+
+9 rows in set (0.53 sec)
+
+--------------
+WITH payment_by_order AS (
+    SELECT
+        order_id,
+        SUM(payment_value) AS order_payment_value
+    FROM payments
+    GROUP BY order_id
+),
+customer_payment AS (
+    SELECT
+        c.customer_unique_id,
+        COUNT(DISTINCT o.order_id) AS order_count,
+        SUM(COALESCE(pbo.order_payment_value, 0)) AS total_payment_value
+    FROM customers c
+    JOIN orders o
+        ON o.customer_id = c.customer_id
+    LEFT JOIN payment_by_order pbo
+        ON pbo.order_id = o.order_id
+    GROUP BY c.customer_unique_id
+)
+SELECT
+    customer_unique_id,
+    order_count,
+    ROUND(total_payment_value, 2) AS total_payment_value,
+    ROUND(total_payment_value / NULLIF(order_count, 0), 2) AS average_payment_per_order,
+    RANK() OVER (ORDER BY total_payment_value DESC) AS customer_value_rank
+FROM customer_payment
+ORDER BY customer_value_rank
+LIMIT 25
+--------------
+
++----------------------------------+-------------+---------------------+---------------------------+---------------------+
+| customer_unique_id               | order_count | total_payment_value | average_payment_per_order | customer_value_rank |
++----------------------------------+-------------+---------------------+---------------------------+---------------------+
+| 0a0a92112bd4c708ca5fde585afaa872 |           1 |            13664.08 |                  13664.08 |                   1 |
+| 46450c74a0d8c5ca9395da1daac6c120 |           3 |             9553.02 |                   3184.34 |                   2 |
+| da122df9eeddfedc1dc1f5349a1a690c |           2 |             7571.63 |                   3785.82 |                   3 |
+| 763c8b1c9c68a0229c42c9fc6f662b93 |           1 |             7274.88 |                   7274.88 |                   4 |
+| dc4802a71eae9be1dd28f5d788ceb526 |           1 |             6929.31 |                   6929.31 |                   5 |
+| 459bef486812aa25204be022145caa62 |           1 |             6922.21 |                   6922.21 |                   6 |
+| ff4159b92c40ebe40454e3e6a7c35ed6 |           1 |             6726.66 |                   6726.66 |                   7 |
+| 4007669dec559734d6f53e029e360987 |           1 |             6081.54 |                   6081.54 |                   8 |
+| 5d0a2980b292d049061542014e8960bf |           1 |             4809.44 |                   4809.44 |                   9 |
+| eebb5dda148d3893cdaf5b5ca3040ccb |           1 |             4764.34 |                   4764.34 |                  10 |
+| 48e1ac109decbb87765a3eade6854098 |           1 |             4681.78 |                   4681.78 |                  11 |
+| c8460e4251689ba205045f3ea17884a1 |           4 |             4655.91 |                   1163.98 |                  12 |
+| edde2314c6c30e864a128ac95d6b2112 |           1 |             4513.32 |                   4513.32 |                  13 |
+| a229eba70ec1c2abef51f04987deb7a5 |           1 |             4445.50 |                   4445.50 |                  14 |
+| edf81e1f3070b9dac83ec83dacdbb9bc |           1 |             4194.76 |                   4194.76 |                  15 |
+| fa562ef24d41361e476e748681810e1e |           1 |             4175.26 |                   4175.26 |                  16 |
+| ca27f3dac28fb1063faddd424c9d95fa |           1 |             4163.51 |                   4163.51 |                  17 |
+| 055ec572ac7f3c7bdd04a183830ebe59 |           2 |             4053.08 |                   2026.54 |                  18 |
+| 5e713be0853d8986528d7869a0811d2b |           1 |             4042.74 |                   4042.74 |                  19 |
+| 58483a1c055dfb600f57c5b867174542 |           1 |             4034.44 |                   4034.44 |                  20 |
+| 011875f0176909c5cf0b14a9138bb691 |           1 |             4016.91 |                   4016.91 |                  21 |
+| f0767ae738c3d90e7b737d7b8b8bb4d1 |           1 |             3979.55 |                   3979.55 |                  22 |
+| bc5e25094a7d51b6aee35236572e64f4 |           1 |             3826.80 |                   3826.80 |                  23 |
+| 3fec1a05177762f279472253113d568a |           1 |             3792.59 |                   3792.59 |                  24 |
+| 5aad27a7b4f74b1c3389d56c74db1057 |           1 |             3782.19 |                   3782.19 |                  25 |
++----------------------------------+-------------+---------------------+---------------------------+---------------------+
+25 rows in set (2.26 sec)
+
+--------------
+WITH payment_by_order AS (
+    SELECT
+        order_id,
+        SUM(payment_value) AS order_payment_value
+    FROM payments
+    GROUP BY order_id
+)
+SELECT
+    c.customer_state,
+    COUNT(DISTINCT o.order_id) AS total_orders,
+    COUNT(DISTINCT c.customer_unique_id) AS unique_customers,
+    ROUND(SUM(COALESCE(pbo.order_payment_value, 0)), 2) AS total_payment_value
+FROM customers c
+JOIN orders o
+    ON o.customer_id = c.customer_id
+LEFT JOIN payment_by_order pbo
+    ON pbo.order_id = o.order_id
+GROUP BY c.customer_state
+ORDER BY total_orders DESC
+--------------
+
++----------------+--------------+------------------+---------------------+
+| customer_state | total_orders | unique_customers | total_payment_value |
++----------------+--------------+------------------+---------------------+
+| SP             |        41746 |            40302 |          5998226.96 |
+| RJ             |        12852 |            12384 |          2144379.69 |
+| MG             |        11635 |            11259 |          1872257.26 |
+| RS             |         5466 |             5277 |           890898.54 |
+| PR             |         5045 |             4882 |           811156.38 |
+| SC             |         3637 |             3534 |           623086.43 |
+| BA             |         3380 |             3277 |           616645.82 |
+| DF             |         2140 |             2075 |           355141.08 |
+| ES             |         2033 |             1964 |           325967.55 |
+| GO             |         2020 |             1952 |           350092.31 |
+| PE             |         1652 |             1609 |           324850.44 |
+| CE             |         1336 |             1313 |           279464.03 |
+| PA             |          975 |              949 |           218295.85 |
+| MT             |          907 |              876 |           187029.29 |
+| MA             |          747 |              726 |           152523.02 |
+| MS             |          715 |              694 |           137534.84 |
+| PB             |          536 |              519 |           141545.72 |
+| PI             |          495 |              482 |           108523.97 |
+| RN             |          485 |              474 |           102718.13 |
+| AL             |          413 |              401 |            96962.06 |
+| SE             |          350 |              342 |            75246.25 |
+| TO             |          280 |              273 |            61485.33 |
+| RO             |          253 |              240 |            60866.20 |
+| AM             |          148 |              143 |            27966.93 |
+| AC             |           81 |               77 |            19680.62 |
+| AP             |           68 |               67 |            16262.80 |
+| RR             |           46 |               45 |            10064.62 |
++----------------+--------------+------------------+---------------------+
+27 rows in set (2.05 sec)
+
+--------------
+SELECT
+    c.customer_state,
+    c.customer_city,
+    COUNT(DISTINCT o.order_id) AS total_orders,
+    COUNT(DISTINCT c.customer_unique_id) AS unique_customers
+FROM customers c
+JOIN orders o
+    ON o.customer_id = c.customer_id
+GROUP BY
+    c.customer_state,
+    c.customer_city
+ORDER BY total_orders DESC
+LIMIT 50
+--------------
+
++----------------+-----------------------+--------------+------------------+
+| customer_state | customer_city         | total_orders | unique_customers |
++----------------+-----------------------+--------------+------------------+
+| SP             | sao paulo             |        15540 |            14984 |
+| RJ             | rio de janeiro        |         6882 |             6620 |
+| MG             | belo horizonte        |         2773 |             2672 |
+| DF             | brasilia              |         2131 |             2069 |
+| PR             | curitiba              |         1521 |             1465 |
+| SP             | campinas              |         1444 |             1398 |
+| RS             | porto alegre          |         1379 |             1326 |
+| BA             | salvador              |         1245 |             1209 |
+| SP             | guarulhos             |         1189 |             1153 |
+| SP             | sao bernardo do campo |          938 |              908 |
+| RJ             | niteroi               |          849 |              811 |
+| SP             | santo andre           |          796 |              768 |
+| SP             | osasco                |          746 |              717 |
+| SP             | santos                |          713 |              692 |
+| GO             | goiania               |          692 |              671 |
+| SP             | sao jose dos campos   |          691 |              666 |
+| CE             | fortaleza             |          654 |              643 |
+| SP             | sorocaba              |          633 |              610 |
+| PE             | recife                |          613 |              590 |
+| SC             | florianopolis         |          570 |              546 |
+| SP             | jundiai               |          565 |              547 |
+| SP             | ribeirao preto        |          510 |              489 |
+| PA             | belem                 |          443 |              432 |
+| RJ             | nova iguacu           |          442 |              432 |
+| SP             | barueri               |          433 |              419 |
+| MG             | juiz de fora          |          427 |              415 |
+| MG             | contagem              |          426 |              417 |
+| RJ             | sao goncalo           |          409 |              399 |
+| SP             | mogi das cruzes       |          383 |              371 |
+| ES             | vitoria               |          379 |              366 |
+| MG             | uberlandia            |          374 |              367 |
+| SP             | piracicaba            |          369 |              360 |
+| MA             | sao luis              |          353 |              341 |
+| SP             | sao jose do rio preto |          335 |              330 |
+| ES             | vila velha            |          334 |              325 |
+| SP             | carapicuiba           |          328 |              320 |
+| SP             | maua                  |          323 |              314 |
+| MS             | campo grande          |          320 |              315 |
+| SP             | praia grande          |          311 |              292 |
+| PR             | londrina              |          306 |              298 |
+| SP             | taboao da serra       |          296 |              285 |
+| SP             | diadema               |          286 |              274 |
+| ES             | serra                 |          285 |              278 |
+| PI             | teresina              |          281 |              271 |
+| SP             | indaiatuba            |          280 |              269 |
+| SP             | sao caetano do sul    |          277 |              267 |
+| SP             | bauru                 |          273 |              267 |
+| PR             | maringa               |          271 |              261 |
+| SP             | taubate               |          270 |              266 |
+| RJ             | duque de caxias       |          266 |              262 |
++----------------+-----------------------+--------------+------------------+
+50 rows in set (1.13 sec)
+
+--------------
+SELECT
+    c.customer_state,
+    COUNT(DISTINCT c.customer_zip_code_prefix) AS customer_zip_prefixes,
+    COUNT(DISTINCT g.geolocation_zip_code_prefix) AS matched_zip_prefixes,
+    COUNT(DISTINCT c.customer_zip_code_prefix)
+      - COUNT(DISTINCT g.geolocation_zip_code_prefix) AS unmatched_zip_prefixes
+FROM customers c
+LEFT JOIN geolocation g
+    ON g.geolocation_zip_code_prefix = c.customer_zip_code_prefix
+GROUP BY c.customer_state
+ORDER BY unmatched_zip_prefixes DESC, customer_zip_prefixes DESC
+--------------
+
++----------------+-----------------------+----------------------+------------------------+
+| customer_state | customer_zip_prefixes | matched_zip_prefixes | unmatched_zip_prefixes |
++----------------+-----------------------+----------------------+------------------------+
+| DF             |                   465 |                  398 |                     67 |
+| SP             |                  5591 |                 5577 |                     14 |
+| MG             |                  1349 |                 1338 |                     11 |
+| RJ             |                  1199 |                 1189 |                     10 |
+| PR             |                   861 |                  851 |                     10 |
+| BA             |                   735 |                  728 |                      7 |
+| GO             |                   540 |                  534 |                      6 |
+| RS             |                   877 |                  873 |                      4 |
+| PE             |                   439 |                  435 |                      4 |
+| CE             |                   384 |                  381 |                      3 |
+| ES             |                   265 |                  262 |                      3 |
+| PA             |                   209 |                  206 |                      3 |
+| PI             |                   154 |                  151 |                      3 |
+| MA             |                   196 |                  194 |                      2 |
+| PB             |                   181 |                  179 |                      2 |
+| RN             |                   177 |                  175 |                      2 |
+| RO             |                    75 |                   73 |                      2 |
+| MT             |                   175 |                  174 |                      1 |
+| AL             |                   126 |                  125 |                      1 |
+| TO             |                    96 |                   95 |                      1 |
+| SE             |                    89 |                   88 |                      1 |
+| SC             |                   517 |                  517 |                      0 |
+| MS             |                   186 |                  186 |                      0 |
+| AM             |                    55 |                   55 |                      0 |
+| AC             |                    20 |                   20 |                      0 |
+| AP             |                    18 |                   18 |                      0 |
+| RR             |                    15 |                   15 |                      0 |
++----------------+-----------------------+----------------------+------------------------+
+27 rows in set (0.55 sec)
+
+--------------
+SELECT
+    payment_type,
+    COUNT(*) AS payment_records,
+    COUNT(DISTINCT order_id) AS orders_with_payment_type,
+    ROUND(SUM(payment_value), 2) AS total_payment_value,
+    ROUND(AVG(payment_value), 2) AS average_payment_value
+FROM payments
+GROUP BY payment_type
+ORDER BY total_payment_value DESC
+--------------
+
++--------------+-----------------+--------------------------+---------------------+-----------------------+
+| payment_type | payment_records | orders_with_payment_type | total_payment_value | average_payment_value |
++--------------+-----------------+--------------------------+---------------------+-----------------------+
+| credit_card  |           76795 |                    76505 |         12542084.19 |                163.32 |
+| boleto       |           19784 |                    19784 |          2869361.27 |                145.03 |
+| voucher      |            5775 |                     3866 |           379436.87 |                 65.70 |
+| debit_card   |            1529 |                     1528 |           217989.79 |                142.57 |
+| not_defined  |               3 |                        3 |                0.00 |                  0.00 |
++--------------+-----------------+--------------------------+---------------------+-----------------------+
+5 rows in set (0.57 sec)
+
+--------------
+SELECT
+    payment_installments,
+    COUNT(*) AS payment_records,
+    COUNT(DISTINCT order_id) AS order_count,
+    ROUND(SUM(payment_value), 2) AS total_payment_value,
+    ROUND(AVG(payment_value), 2) AS average_payment_value
+FROM payments
+GROUP BY payment_installments
+ORDER BY payment_installments
+--------------
+
++----------------------+-----------------+-------------+---------------------+-----------------------+
+| payment_installments | payment_records | order_count | total_payment_value | average_payment_value |
++----------------------+-----------------+-------------+---------------------+-----------------------+
+|                    0 |               2 |           2 |              188.63 |                 94.32 |
+|                    1 |           52546 |       49060 |          5907233.36 |                112.42 |
+|                    2 |           12413 |       12389 |          1579283.03 |                127.23 |
+|                    3 |           10461 |       10443 |          1491103.80 |                142.54 |
+|                    4 |            7098 |        7088 |          1163907.61 |                163.98 |
+|                    5 |            5239 |        5234 |           961174.30 |                183.47 |
+|                    6 |            3920 |        3916 |           822611.81 |                209.85 |
+|                    7 |            1626 |        1623 |           305157.39 |                187.67 |
+|                    8 |            4268 |        4253 |          1313423.34 |                307.74 |
+|                    9 |             644 |         644 |           131015.92 |                203.44 |
+|                   10 |            5328 |        5315 |          2211577.34 |                415.09 |
+|                   11 |              23 |          23 |             2873.44 |                124.93 |
+|                   12 |             133 |         133 |            42783.24 |                321.68 |
+|                   13 |              16 |          16 |             2407.40 |                150.46 |
+|                   14 |              15 |          15 |             2519.44 |                167.96 |
+|                   15 |              74 |          74 |            32970.93 |                445.55 |
+|                   16 |               5 |           5 |             1463.47 |                292.69 |
+|                   17 |               8 |           8 |             1396.82 |                174.60 |
+|                   18 |              27 |          27 |            13135.05 |                486.48 |
+|                   20 |              17 |          17 |            10468.63 |                615.80 |
+|                   21 |               3 |           3 |              731.10 |                243.70 |
+|                   22 |               1 |           1 |              228.71 |                228.71 |
+|                   23 |               1 |           1 |              236.48 |                236.48 |
+|                   24 |              18 |          18 |            10980.88 |                610.05 |
++----------------------+-----------------+-------------+---------------------+-----------------------+
+24 rows in set (0.23 sec)
+
+--------------
+SELECT
+    review_score,
+    COUNT(*) AS review_count,
+    ROUND(100 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS review_percentage
+FROM reviews
+GROUP BY review_score
+ORDER BY review_score
+--------------
+
++--------------+--------------+-------------------+
+| review_score | review_count | review_percentage |
++--------------+--------------+-------------------+
+|            1 |        11424 |             11.51 |
+|            2 |         3151 |              3.18 |
+|            3 |         8179 |              8.24 |
+|            4 |        19142 |             19.29 |
+|            5 |        57328 |             57.78 |
++--------------+--------------+-------------------+
+5 rows in set (0.14 sec)
+
+--------------
+SELECT
+    COUNT(*) AS total_reviews,
+    ROUND(AVG(review_score), 2) AS average_review_score,
+    MIN(review_score) AS lowest_review_score,
+    MAX(review_score) AS highest_review_score
+FROM reviews
+--------------
+
++---------------+----------------------+---------------------+----------------------+
+| total_reviews | average_review_score | lowest_review_score | highest_review_score |
++---------------+----------------------+---------------------+----------------------+
+|         99224 |                 4.09 |                   1 |                    5 |
++---------------+----------------------+---------------------+----------------------+
+1 row in set (0.04 sec)
+
+--------------
+WITH order_review AS (
+    SELECT
+        order_id,
+        AVG(review_score) AS average_order_review_score
+    FROM reviews
+    GROUP BY order_id
+),
+order_category AS (
+    SELECT DISTINCT
+        oi.order_id,
+        COALESCE(p.product_category_name_english, 'untranslated_or_missing') AS product_category
+    FROM order_items oi
+    JOIN products p
+        ON p.product_id = oi.product_id
+),
+category_sales AS (
+    SELECT
+        COALESCE(p.product_category_name_english, 'untranslated_or_missing') AS product_category,
+        SUM(oi.price) AS item_revenue,
+        COUNT(DISTINCT oi.order_id) AS order_count
+    FROM order_items oi
+    JOIN products p
+        ON p.product_id = oi.product_id
+    GROUP BY COALESCE(p.product_category_name_english, 'untranslated_or_missing')
+)
+SELECT
+    cs.product_category,
+    cs.order_count,
+    ROUND(cs.item_revenue, 2) AS item_revenue,
+    ROUND(AVG(ord.average_order_review_score), 2) AS average_review_score
+FROM category_sales cs
+JOIN order_category oc
+    ON oc.product_category = cs.product_category
+LEFT JOIN order_review ord
+    ON ord.order_id = oc.order_id
+GROUP BY
+    cs.product_category,
+    cs.order_count,
+    cs.item_revenue
+HAVING cs.order_count >= 50
+ORDER BY item_revenue DESC, average_review_score ASC
+--------------
+
++-----------------------------------------+-------------+--------------+----------------------+
+| product_category                        | order_count | item_revenue | average_review_score |
++-----------------------------------------+-------------+--------------+----------------------+
+| health_beauty                           |        8836 |   1258681.34 |                 4.18 |
+| watches_gifts                           |        5624 |   1205005.68 |                 4.07 |
+| bed_bath_table                          |        9417 |   1036988.68 |                 3.97 |
+| sports_leisure                          |        7720 |    988048.97 |                 4.17 |
+| computers_accessories                   |        6689 |    911954.32 |                 4.03 |
+| furniture_decor                         |        6449 |    729762.49 |                 4.01 |
+| cool_stuff                              |        3632 |    635290.85 |                 4.17 |
+| housewares                              |        5884 |    632248.66 |                 4.14 |
+| auto                                    |        3897 |    592720.11 |                 4.09 |
+| garden_tools                            |        3518 |    485256.46 |                 4.14 |
+| toys                                    |        3886 |    483946.60 |                 4.19 |
+| baby                                    |        2885 |    411764.89 |                 4.04 |
+| perfumery                               |        3162 |    399124.87 |                 4.20 |
+| telephony                               |        4199 |    323667.53 |                 4.00 |
+| office_furniture                        |        1273 |    273960.70 |                 3.62 |
+| stationery                              |        2311 |    230943.23 |                 4.24 |
+| computers                               |         181 |    222963.13 |                 4.17 |
+| pet_shop                                |        1710 |    214315.41 |                 4.24 |
+| musical_instruments                     |         628 |    191498.88 |                 4.18 |
+| small_appliances                        |         630 |    190648.58 |                 4.17 |
+| untranslated_or_missing                 |        1473 |    185049.76 |                 3.90 |
+| electronics                             |        2550 |    160246.74 |                 4.10 |
+| consoles_games                          |        1062 |    157465.22 |                 4.07 |
+| fashion_bags_accessories                |        1864 |    152823.54 |                 4.19 |
+| construction_tools_construction         |         748 |    144677.59 |                 4.08 |
+| luggage_accessories                     |        1034 |    140429.98 |                 4.33 |
+| home_appliances_2                       |         234 |    113317.74 |                 4.13 |
+| home_construction                       |         490 |     83088.12 |                 3.97 |
+| home_appliances                         |         764 |     80171.53 |                 4.16 |
+| agro_industry_and_commerce              |         182 |     72530.47 |                 4.02 |
+| furniture_living_room                   |         422 |     68916.56 |                 4.03 |
+| fixed_telephony                         |         217 |     59583.00 |                 3.90 |
+| home_confort                            |         397 |     58572.04 |                 3.86 |
+| air_conditioning                        |         253 |     55024.96 |                 4.03 |
+| audio                                   |         350 |     50688.50 |                 3.83 |
+| small_appliances_home_oven_and_coffee   |          75 |     47445.71 |                 4.29 |
+| books_general_interest                  |         512 |     46856.88 |                 4.46 |
+| kitchen_dining_laundry_garden_furniture |         248 |     46328.37 |                 4.05 |
+| construction_tools_lights               |         244 |     41080.00 |                 4.12 |
+| construction_tools_safety               |         167 |     40544.52 |                 3.85 |
+| industry_commerce_and_business          |         235 |     39669.61 |                 4.19 |
+| food                                    |         450 |     29393.41 |                 4.28 |
+| market_place                            |         280 |     28378.47 |                 4.03 |
+| costruction_tools_garden                |         194 |     25715.89 |                 4.19 |
+| art                                     |         202 |     24202.64 |                 4.03 |
+| fashion_shoes                           |         240 |     23562.77 |                 4.22 |
+| drinks                                  |         297 |     22428.70 |                 4.16 |
+| signaling_and_security                  |         140 |     21509.23 |                 4.11 |
+| furniture_bedroom                       |          95 |     20028.78 |                 4.13 |
+| books_technical                         |         260 |     19096.06 |                 4.40 |
+| costruction_tools_tools                 |          97 |     15903.95 |                 4.43 |
+| food_drink                              |         227 |     15179.48 |                 4.38 |
+| fashion_male_clothing                   |         112 |     10797.82 |                 3.70 |
+| fashion_underwear_beach                 |         121 |      9541.55 |                 3.93 |
+| christmas_supplies                      |         128 |      8800.82 |                 4.06 |
+| tablets_printing_image                  |          79 |      7528.41 |                 4.16 |
+| cine_photo                              |          65 |      6933.46 |                 4.23 |
+| dvds_blu_ray                            |          59 |      5999.39 |                 4.09 |
+| books_imported                          |          53 |      4639.85 |                 4.32 |
++-----------------------------------------+-------------+--------------+----------------------+
+59 rows in set (4.23 sec)
+
+--------------
+SELECT
+    COUNT(*) AS delivered_orders_with_delivery_date,
+    SUM(CASE
+        WHEN order_delivered_customer_date <= order_estimated_delivery_date THEN 1
+        ELSE 0
+    END) AS on_time_orders,
+    SUM(CASE
+        WHEN order_delivered_customer_date > order_estimated_delivery_date THEN 1
+        ELSE 0
+    END) AS late_orders,
+    ROUND(
+        100 * SUM(CASE
+            WHEN order_delivered_customer_date > order_estimated_delivery_date THEN 1
+            ELSE 0
+        END) / COUNT(*),
+        2
+    ) AS late_delivery_percentage,
+    ROUND(AVG(DATEDIFF(order_delivered_customer_date, order_purchase_timestamp)), 2) AS average_delivery_days,
+    ROUND(AVG(GREATEST(DATEDIFF(order_delivered_customer_date, order_estimated_delivery_date), 0)), 2) AS average_delay_days_for_all_delivered
+FROM orders
+WHERE order_status = 'delivered'
+  AND order_delivered_customer_date IS NOT NULL
+--------------
+
++-------------------------------------+----------------+-------------+--------------------------+-----------------------+--------------------------------------+
+| delivered_orders_with_delivery_date | on_time_orders | late_orders | late_delivery_percentage | average_delivery_days | average_delay_days_for_all_delivered |
++-------------------------------------+----------------+-------------+--------------------------+-----------------------+--------------------------------------+
+|                               96470 |          88644 |        7826 |                     8.11 |                 12.50 |                                 0.72 |
++-------------------------------------+----------------+-------------+--------------------------+-----------------------+--------------------------------------+
+1 row in set (0.65 sec)
+
+--------------
+SELECT
+    DATE_FORMAT(order_purchase_timestamp, '%Y-%m-01') AS order_month,
+    COUNT(*) AS delivered_orders,
+    SUM(CASE
+        WHEN order_delivered_customer_date > order_estimated_delivery_date THEN 1
+        ELSE 0
+    END) AS late_orders,
+    ROUND(100 * SUM(CASE
+        WHEN order_delivered_customer_date > order_estimated_delivery_date THEN 1
+        ELSE 0
+    END) / COUNT(*), 2) AS late_delivery_percentage,
+    ROUND(AVG(DATEDIFF(order_delivered_customer_date, order_purchase_timestamp)), 2) AS average_delivery_days
+FROM orders
+WHERE order_status = 'delivered'
+  AND order_delivered_customer_date IS NOT NULL
+GROUP BY DATE_FORMAT(order_purchase_timestamp, '%Y-%m-01')
+ORDER BY order_month
+--------------
+
++-------------+------------------+-------------+--------------------------+-----------------------+
+| order_month | delivered_orders | late_orders | late_delivery_percentage | average_delivery_days |
++-------------+------------------+-------------+--------------------------+-----------------------+
+| 2016-09-01  |                1 |           1 |                   100.00 |                 55.00 |
+| 2016-10-01  |              265 |           3 |                     1.13 |                 19.63 |
+| 2016-12-01  |                1 |           0 |                     0.00 |                  5.00 |
+| 2017-01-01  |              750 |          23 |                     3.07 |                 12.75 |
+| 2017-02-01  |             1653 |          53 |                     3.21 |                 13.30 |
+| 2017-03-01  |             2546 |         142 |                     5.58 |                 13.04 |
+| 2017-04-01  |             2303 |         181 |                     7.86 |                 15.02 |
+| 2017-05-01  |             3545 |         128 |                     3.61 |                 11.43 |
+| 2017-06-01  |             3135 |         121 |                     3.86 |                 12.01 |
+| 2017-07-01  |             3872 |         133 |                     3.43 |                 11.49 |
+| 2017-08-01  |             4193 |         139 |                     3.32 |                 11.02 |
+| 2017-09-01  |             4150 |         216 |                     5.20 |                 11.72 |
+| 2017-10-01  |             4478 |         237 |                     5.29 |                 11.73 |
+| 2017-11-01  |             7288 |        1043 |                    14.31 |                 15.07 |
+| 2017-12-01  |             5513 |         462 |                     8.38 |                 15.31 |
+| 2018-01-01  |             7069 |         464 |                     6.56 |                 14.01 |
+| 2018-02-01  |             6555 |        1048 |                    15.99 |                 16.87 |
+| 2018-03-01  |             7003 |        1496 |                    21.36 |                 16.24 |
+| 2018-04-01  |             6798 |         361 |                     5.31 |                 11.42 |
+| 2018-05-01  |             6749 |         556 |                     8.24 |                 11.34 |
+| 2018-06-01  |             6096 |          83 |                     1.36 |                  9.16 |
+| 2018-07-01  |             6156 |         276 |                     4.48 |                  8.89 |
+| 2018-08-01  |             6351 |         660 |                    10.39 |                  7.66 |
++-------------+------------------+-------------+--------------------------+-----------------------+
+23 rows in set (0.34 sec)
+
+--------------
+WITH order_review AS (
+    SELECT
+        order_id,
+        AVG(review_score) AS average_order_review_score
+    FROM reviews
+    GROUP BY order_id
+)
+SELECT
+    CASE
+        WHEN o.order_delivered_customer_date > o.order_estimated_delivery_date THEN 'late'
+        WHEN o.order_delivered_customer_date <= o.order_estimated_delivery_date THEN 'on_time_or_early'
+        ELSE 'unknown'
+    END AS delivery_timing_group,
+    COUNT(DISTINCT o.order_id) AS delivered_orders,
+    ROUND(AVG(ord.average_order_review_score), 2) AS average_review_score,
+    ROUND(AVG(DATEDIFF(o.order_delivered_customer_date, o.order_purchase_timestamp)), 2) AS average_delivery_days
+FROM orders o
+LEFT JOIN order_review ord
+    ON ord.order_id = o.order_id
+WHERE o.order_status = 'delivered'
+  AND o.order_delivered_customer_date IS NOT NULL
+GROUP BY
+    CASE
+        WHEN o.order_delivered_customer_date > o.order_estimated_delivery_date THEN 'late'
+        WHEN o.order_delivered_customer_date <= o.order_estimated_delivery_date THEN 'on_time_or_early'
+        ELSE 'unknown'
+    END
+ORDER BY delivered_orders DESC
+--------------
+
++-----------------------+------------------+----------------------+-----------------------+
+| delivery_timing_group | delivered_orders | average_review_score | average_delivery_days |
++-----------------------+------------------+----------------------+-----------------------+
+| on_time_or_early      |            88644 |                 4.29 |                 10.82 |
+| late                  |             7826 |                 2.57 |                 31.48 |
++-----------------------+------------------+----------------------+-----------------------+
+2 rows in set (1.81 sec)
+
+--------------
+SELECT
+    order_status,
+    COUNT(*) AS order_count,
+    ROUND(100 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS order_percentage
+FROM orders
+GROUP BY order_status
+ORDER BY order_count DESC
+--------------
+
++--------------+-------------+------------------+
+| order_status | order_count | order_percentage |
++--------------+-------------+------------------+
+| delivered    |       96478 |            97.02 |
+| shipped      |        1107 |             1.11 |
+| canceled     |         625 |             0.63 |
+| unavailable  |         609 |             0.61 |
+| invoiced     |         314 |             0.32 |
+| processing   |         301 |             0.30 |
+| created      |           5 |             0.01 |
+| approved     |           2 |             0.00 |
++--------------+-------------+------------------+
+8 rows in set (0.10 sec)
+
+--------------
+WITH order_review AS (
+    SELECT
+        order_id,
+        AVG(review_score) AS average_order_review_score
+    FROM reviews
+    GROUP BY order_id
+),
+order_seller AS (
+    SELECT DISTINCT
+        order_id,
+        seller_id
+    FROM order_items
+),
+seller_sales AS (
+    SELECT
+        seller_id,
+        COUNT(DISTINCT order_id) AS seller_orders,
+        SUM(price) AS item_revenue
+    FROM order_items
+    GROUP BY seller_id
+)
+SELECT
+    ss.seller_id,
+    s.seller_state,
+    s.seller_city,
+    ss.seller_orders,
+    ROUND(ss.item_revenue, 2) AS item_revenue,
+    ROUND(AVG(ord.average_order_review_score), 2) AS average_review_score,
+    RANK() OVER (ORDER BY ss.seller_orders DESC) AS seller_order_volume_rank
+FROM seller_sales ss
+JOIN sellers s
+    ON s.seller_id = ss.seller_id
+JOIN order_seller os
+    ON os.seller_id = ss.seller_id
+LEFT JOIN order_review ord
+    ON ord.order_id = os.order_id
+GROUP BY
+    ss.seller_id,
+    s.seller_state,
+    s.seller_city,
+    ss.seller_orders,
+    ss.item_revenue
+HAVING ss.seller_orders >= 50
+ORDER BY average_review_score ASC, seller_orders DESC
+LIMIT 25
+--------------
+
++----------------------------------+--------------+---------------------+---------------+--------------+----------------------+--------------------------+
+| seller_id                        | seller_state | seller_city         | seller_orders | item_revenue | average_review_score | seller_order_volume_rank |
++----------------------------------+--------------+---------------------+---------------+--------------+----------------------+--------------------------+
+| 1ca7077d890b907f89be8c954a02686a | SP           | santana de parnaiba |           115 |     13341.57 |                 2.33 |                      184 |
+| 2eb70248d66e0e3ef83659f71b244378 | SP           | campinas            |           202 |     42628.61 |                 2.69 |                       87 |
+| 54965bbe3e4f07ae045b90b0b8541f52 | PR           | foz do iguacu       |            78 |     10961.30 |                 3.00 |                      280 |
+| a49928bcdf77c55c6d6e05e09a9b4ca5 | SP           | sao paulo           |            98 |      8816.70 |                 3.01 |                      213 |
+| 972d0f9cf61b499a4812cf0bfa3ad3c4 | SC           | brusque             |            83 |      8089.29 |                 3.03 |                      264 |
+| 2a1348e9addc1af5aaa619b1a3679d6b | MG           | belo horizonte      |            52 |      2843.00 |                 3.12 |                      409 |
+| bbad7e518d7af88a0897397ffdca1979 | SP           | sao paulo           |            69 |      4462.22 |                 3.16 |                      311 |
+| 602044f2c16190c2c6e45eb35c2e21cb | SP           | ibitinga            |            50 |      3739.16 |                 3.18 |                      422 |
+| 5058e8c1e82653974541e83690655b4a | SP           | itaquaquecetuba     |            63 |     10022.82 |                 3.24 |                      341 |
+| 8444e55c1f13cd5c179851e5ca5ebd00 | MG           | congonhal           |            99 |     22873.21 |                 3.26 |                      211 |
+| a7f13822ceb966b076af67121f87b063 | SP           | itaquaquecetuba     |            75 |     12477.64 |                 3.34 |                      293 |
+| 710e3548e02bc1d2831dfc4f1b5b14d4 | PR           | rolandia            |           136 |     23979.11 |                 3.36 |                      147 |
+| 0b35c634521043bf4b47e21547b99ab5 | PR           | teixeira soares     |            51 |     13533.65 |                 3.36 |                      415 |
+| 712e6ed8aa4aa1fa65dab41fed5737e4 | SC           | videira             |            79 |     39815.00 |                 3.38 |                      274 |
+| 6fd52c528dcb38be2eea044946b811f8 | SP           | sao paulo           |            67 |      7743.02 |                 3.39 |                      321 |
+| 88460e8ebdecbfecb5f9601833981930 | PR           | maringa             |           248 |     31546.55 |                 3.42 |                       67 |
+| 18a349e75d307f4b4cc646a691ed4216 | SP           | sao paulo           |           121 |      8711.53 |                 3.44 |                      175 |
+| b2479f944e1b90cf8a5de1bbfde284d6 | SP           | ibitinga            |           103 |      4752.51 |                 3.45 |                      206 |
+| 7c67e1448b00f6e969d365cea6b010ab | SP           | itaquaquecetuba     |           982 |    187923.89 |                 3.49 |                       11 |
+| cac4c8e7b1ca6252d8f20b2fc1a2e4af | SP           | indaiatuba          |            75 |      4168.18 |                 3.55 |                      293 |
+| 8e6d7754bc7e0f22c96d255ebda59eba | SP           | sao jose dos campos |            85 |     14497.27 |                 3.57 |                      257 |
+| 7040e82f899a04d1b434b795a43b4617 | SP           | sao paulo           |           212 |      9738.20 |                 3.60 |                       80 |
+| 6973a06f484aacf400ece213dbf3d946 | SP           | sao jose dos campos |            95 |     11011.05 |                 3.60 |                      222 |
+| 1835b56ce799e6a4dc4eddc053f04066 | SP           | ibitinga            |           423 |     33344.21 |                 3.63 |                       28 |
+| 897060da8b9a21f655304d50fd935913 | SP           | ribeirao preto      |           317 |     23023.92 |                 3.63 |                       52 |
++----------------------------------+--------------+---------------------+---------------+--------------+----------------------+--------------------------+
+25 rows in set (3.85 sec)
+
+--------------
+WITH order_review AS (
+    SELECT
+        order_id,
+        AVG(review_score) AS average_order_review_score
+    FROM reviews
+    GROUP BY order_id
+),
+order_category AS (
+    SELECT DISTINCT
+        oi.order_id,
+        COALESCE(p.product_category_name_english, 'untranslated_or_missing') AS product_category
+    FROM order_items oi
+    JOIN products p
+        ON p.product_id = oi.product_id
+)
+SELECT
+    oc.product_category,
+    COUNT(DISTINCT o.order_id) AS delivered_orders,
+    SUM(CASE
+        WHEN o.order_delivered_customer_date > o.order_estimated_delivery_date THEN 1
+        ELSE 0
+    END) AS late_orders,
+    ROUND(100 * SUM(CASE
+        WHEN o.order_delivered_customer_date > o.order_estimated_delivery_date THEN 1
+        ELSE 0
+    END) / COUNT(DISTINCT o.order_id), 2) AS late_delivery_percentage,
+    ROUND(AVG(ord.average_order_review_score), 2) AS average_review_score
+FROM order_category oc
+JOIN orders o
+    ON o.order_id = oc.order_id
+LEFT JOIN order_review ord
+    ON ord.order_id = o.order_id
+WHERE o.order_status = 'delivered'
+  AND o.order_delivered_customer_date IS NOT NULL
+GROUP BY oc.product_category
+HAVING delivered_orders >= 50
+ORDER BY late_delivery_percentage DESC, average_review_score ASC
+--------------
+
++-----------------------------------------+------------------+-------------+--------------------------+----------------------+
+| product_category                        | delivered_orders | late_orders | late_delivery_percentage | average_review_score |
++-----------------------------------------+------------------+-------------+--------------------------+----------------------+
+| audio                                   |              348 |          45 |                    12.93 |                 3.84 |
+| fashion_underwear_beach                 |              117 |          15 |                    12.82 |                 4.01 |
+| books_technical                         |              256 |          28 |                    10.94 |                 4.43 |
+| home_confort                            |              392 |          41 |                    10.46 |                 3.89 |
+| food                                    |              441 |          44 |                     9.98 |                 4.33 |
+| electronics                             |             2517 |         247 |                     9.81 |                 4.12 |
+| christmas_supplies                      |              125 |          12 |                     9.60 |                 4.11 |
+| baby                                    |             2809 |         258 |                     9.18 |                 4.10 |
+| office_furniture                        |             1254 |         115 |                     9.17 |                 3.64 |
+| construction_tools_construction         |              736 |          67 |                     9.10 |                 4.13 |
+| construction_tools_lights               |              242 |          22 |                     9.09 |                 4.15 |
+| untranslated_or_missing                 |             1412 |         128 |                     9.07 |                 4.00 |
+| health_beauty                           |             8647 |         775 |                     8.96 |                 4.23 |
+| musical_instruments                     |              611 |          54 |                     8.84 |                 4.23 |
+| bed_bath_table                          |             9272 |         811 |                     8.75 |                 4.00 |
+| auto                                    |             3809 |         328 |                     8.61 |                 4.15 |
+| telephony                               |             4093 |         349 |                     8.53 |                 4.05 |
+| watches_gifts                           |             5493 |         468 |                     8.52 |                 4.12 |
+| furniture_decor                         |             6307 |         535 |                     8.48 |                 4.06 |
+| furniture_living_room                   |              414 |          35 |                     8.45 |                 4.07 |
+| industry_commerce_and_business          |              231 |          19 |                     8.23 |                 4.22 |
+| consoles_games                          |             1018 |          83 |                     8.15 |                 4.18 |
+| home_construction                       |              483 |          39 |                     8.07 |                 3.99 |
+| garden_tools                            |             3448 |         274 |                     7.95 |                 4.18 |
+| cine_photo                              |               63 |           5 |                     7.94 |                 4.33 |
+| furniture_bedroom                       |               90 |           7 |                     7.78 |                 4.26 |
+| stationery                              |             2264 |         176 |                     7.77 |                 4.29 |
+| sports_leisure                          |             7529 |         584 |                     7.76 |                 4.23 |
+| computers_accessories                   |             6529 |         503 |                     7.70 |                 4.08 |
+| art                                     |              195 |          15 |                     7.69 |                 4.10 |
+| toys                                    |             3803 |         286 |                     7.52 |                 4.24 |
+| perfumery                               |             3086 |         228 |                     7.39 |                 4.26 |
+| computers                               |              177 |          13 |                     7.34 |                 4.22 |
+| dvds_blu_ray                            |               56 |           4 |                     7.14 |                 4.20 |
+| home_appliances_2                       |              227 |          16 |                     7.05 |                 4.15 |
+| housewares                              |             5743 |         399 |                     6.95 |                 4.19 |
+| small_appliances_home_oven_and_coffee   |               72 |           5 |                     6.94 |                 4.43 |
+| books_general_interest                  |              495 |          34 |                     6.87 |                 4.53 |
+| costruction_tools_garden                |              190 |          13 |                     6.84 |                 4.25 |
+| cool_stuff                              |             3559 |         243 |                     6.83 |                 4.22 |
+| home_appliances                         |              747 |          50 |                     6.69 |                 4.22 |
+| fashion_bags_accessories                |             1820 |         121 |                     6.65 |                 4.24 |
+| drinks                                  |              287 |          19 |                     6.62 |                 4.24 |
+| fashion_shoes                           |              235 |          15 |                     6.38 |                 4.27 |
+| tablets_printing_image                  |               79 |           5 |                     6.33 |                 4.16 |
+| food_drink                              |              221 |          14 |                     6.33 |                 4.45 |
+| pet_shop                                |             1688 |         106 |                     6.28 |                 4.27 |
+| small_appliances                        |              609 |          38 |                     6.24 |                 4.26 |
+| costruction_tools_tools                 |               97 |           6 |                     6.19 |                 4.43 |
+| signaling_and_security                  |              138 |           8 |                     5.80 |                 4.12 |
+| luggage_accessories                     |             1019 |          56 |                     5.50 |                 4.37 |
+| fixed_telephony                         |              212 |          11 |                     5.19 |                 3.97 |
+| agro_industry_and_commerce              |              177 |           9 |                     5.08 |                 4.11 |
+| market_place                            |              274 |          13 |                     4.74 |                 4.09 |
+| fashion_male_clothing                   |              106 |           5 |                     4.72 |                 3.82 |
+| kitchen_dining_laundry_garden_furniture |              241 |          11 |                     4.56 |                 4.13 |
+| construction_tools_safety               |              159 |           7 |                     4.40 |                 3.97 |
+| air_conditioning                        |              246 |          10 |                     4.07 |                 4.12 |
+| books_imported                          |               50 |           2 |                     4.00 |                 4.44 |
++-----------------------------------------+------------------+-------------+--------------------------+----------------------+
+59 rows in set (3.64 sec)
+
+mysql> notee;

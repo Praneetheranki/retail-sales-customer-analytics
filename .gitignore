@@ -1,0 +1,53 @@
+# =========================
+# Raw datasets
+# =========================
+data/raw/
+
+# Large generated geolocation datasets
+data/cleaned/olist_geolocation_dataset.csv
+
+# =========================
+# Environment / secrets
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# =========================
+# Logs / temporary files
+# =========================
+*.log
+*.tmp
+*.temp
+
+# =========================
+# OS files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# IDE
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# Database dumps
+# =========================
+*.dump
+*.bak
+
+# =========================
+# Excel temporary files
+# =========================
+~$*.xlsx
